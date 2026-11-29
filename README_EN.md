@@ -157,6 +157,8 @@ Set `"stream": true` in the request body for streaming. For OpenAI-compatible cl
 
 ### Manage Accounts and Models
 
+Account, model, provider, and log search fields discard usernames inserted by browser password autofill. Manually entered search terms continue to filter normally.
+
 - **Account aliases**: Click an account name or edit icon to set a display name. Clear it to restore the upstream name.
 - **Model aliases** can be edited in the Models table. Clear an alias to restore its default ID. Several upstream models can share a public ID. The saved spelling is preserved, and routing matches IDs case-insensitively.
 - **Model priority** uses the `0–9` slider for each upstream model on its channel. Within one credential, higher priorities run first and tied models are selected randomly. The default is `0`. Changes apply to subsequent requests as soon as they are saved. CPA selects among credentials that expose the public ID.

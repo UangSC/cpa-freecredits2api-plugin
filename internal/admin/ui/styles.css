@@ -558,7 +558,7 @@ button.primary .btn-badge { background: rgba(255, 255, 255, .2); color: var(--ac
 
 /* ---- 表单控件、搜索框与美化自定义下拉菜单 ---- */
 label { display: inline-flex; align-items: center; gap: 7px; }
-input[type=text], input[type=number], input[type=password], input[type=tel], select {
+input[type=text], input[type=search], input[type=number], input[type=password], input[type=tel], select {
   height: var(--ctl-h); padding: 0 11px;
   border: 1px solid var(--border-strong); border-radius: 9px;
   background: var(--surface); color: var(--fg);
@@ -728,7 +728,10 @@ textarea {
   position: absolute; left: 9px; width: 14px; height: 14px;
   color: var(--muted); pointer-events: none;
 }
-.search input[type=text] { width: 220px; padding-left: 30px; padding-right: 26px; }
+.search input[type=search] { width: 220px; padding-left: 30px; padding-right: 26px; }
+input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
+@keyframes console-search-autofill { from { opacity: 0.99; } to { opacity: 1; } }
+input[data-console-search]:autofill { animation-name: console-search-autofill; animation-duration: 0.01s; }
 .search-kbd {
   position: absolute; right: 7px; font: 500 10.5px/1 var(--mono);
   color: var(--muted); background: var(--surface-2); border: 1px solid var(--border);
@@ -1676,7 +1679,7 @@ details.fold > div { padding: 4px 0 8px; }
   .workspace-card, .card { padding: 12px; border-radius: 10px; }
   .kpi-strip, .kpi-strip.kpi-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .kpi-chip { padding: 9px 11px; }
-  .search, .search input[type=text] { width: 100%; }
+  .search, .search input[type=search] { width: 100%; }
   .toolbar > .search { flex: 1 1 100%; }
   .toolbar .spacer { display: none; }
   .vp-grid, .task-mod-grid { grid-template-columns: minmax(0, 1fr); }

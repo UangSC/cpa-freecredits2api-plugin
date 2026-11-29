@@ -39,7 +39,7 @@
     accountPagerState.page = 1;
     if (lastStatus) renderAccounts(lastStatus);
   });
-  document.getElementById("accountFilter").addEventListener("input", function () {
+  bindSearchInput(document.getElementById("accountFilter"), function () {
     accountPagerState.page = 1;
     if (lastStatus) renderAccounts(lastStatus);
   });
@@ -123,7 +123,7 @@
     closeInfoPopover();
   });
 
-  document.getElementById("modelFilter").addEventListener("input", function () {
+  bindSearchInput(document.getElementById("modelFilter"), function () {
     modelPagerState.page = 1;
     renderModels();
   });
@@ -371,7 +371,7 @@
       renderLogs();
     });
   });
-  document.getElementById("logFilter").addEventListener("input", renderLogs);
+  bindSearchInput(document.getElementById("logFilter"), renderLogs);
   document.getElementById("btnClearLogFilter").addEventListener("click", function () {
     var input = document.getElementById("logFilter");
     input.value = "";

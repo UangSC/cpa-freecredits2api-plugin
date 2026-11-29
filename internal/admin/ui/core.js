@@ -1047,6 +1047,31 @@
     });
   }
 
+  // 搜索框不能作为密钥输入框的用户名配对。浏览器可能忽略 autocomplete=off，
+  // 再用 :autofill 识别并清除它自动填入的值，保留用户正常输入的任何关键词。
+  function bindSearchInput(input, onChange) {
+    input.type = "search";
+    input.name = "freecredits-search-" + input.id;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("data-console-search", "true");
+    input.setAttribute("data-1p-ignore", "true");
+    input.setAttribute("data-lpignore", "true");
+    function update(event) {
+      var autofilled = input.matches(":autofill");
+      if (event.type === "animationstart" && (event.animationName !== "console-search-autofill" || !autofilled)) return;
+      if (autofilled) input.value = "";
+      onChange();
+    }
+    input.addEventListener("input", update);
+    input.addEventListener("change", update);
+    input.addEventListener("animationstart", update);
+    if (input.matches(":autofill")) {
+      input.value = "";
+      onChange();
+    }
+  }
+
   function buildVendorPicker() {
     var menu = document.getElementById("addVendorMenu");
     if (!menu) return;
@@ -1056,11 +1081,10 @@
     var searchWrap = el("div", null, "vp-search-wrap");
     searchWrap.appendChild(svgEl(["M9 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z", "M13.5 13.5L17 17"]));
     var input = document.createElement("input");
-    input.type = "text";
     input.id = "vpSearchInput";
     input.placeholder = "搜索供应商…";
     input.value = vendorPickerQuery;
-    input.addEventListener("input", function () {
+    bindSearchInput(input, function () {
       vendorPickerQuery = input.value;
       renderVendorPickerGrid();
     });
