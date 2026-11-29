@@ -8,7 +8,7 @@ package raccoon
 //   - 模型目录实时拉取（model_catalog），拉不到回落静态单条；
 //   - token 自动续期（POST /refresh，refresh_token 可能轮换）；
 //   - 积分额度查询（GET {points_base}/balance）；
-//   - 每日签到（登录领取 grant，幂等）；
+//   - 每日登录（setting_info）与一次性桌面端奖励（grant）；
 //   - 扫码登录（qrcode_code 轮询，无需回调地址）与授权码换票兜底。
 //
 // 小浣熊只有国内一个站点（xiaohuanxiong.com），无区域之分。
@@ -251,12 +251,21 @@ func (v *adapter) Quota(ctx context.Context, cred *core.Credential) (*pluginapi.
 	}, nil
 }
 
-// Checkin 领取一次性的桌面端登录奖励（幂等）。
-//
-// 注意：小浣熊**没有每日签到端点**——每日积分由服务端自动发放。这条只是
-// 官方桌面端登录弹窗的一次性领取，每日任务入口已由 SupportsCheckinFor 关掉；
-// 手动触发时「已领过」按幂等命中（Already）上报，而不是记成失败。
+// Checkin 复现官方客户端每日登录，读取积分提示并延长当日积分有效期。
 func (v *adapter) Checkin(ctx context.Context, cred *core.Credential) (*core.CheckinResult, error) {
+	native, errNative := v.Native(cred)
+	if errNative != nil {
+		return nil, errNative
+	}
+	result, errLogin := DailyLogin(ctx, v.resolveOrigin(), native)
+	if errLogin != nil {
+		return nil, core.ToPluginError(errLogin)
+	}
+	return result, nil
+}
+
+// claimLoginGrant 领取一次性桌面端奖励，与每日登录独立。
+func (v *adapter) claimLoginGrant(ctx context.Context, cred *core.Credential) (*core.CheckinResult, error) {
 	native, errNative := v.Native(cred)
 	if errNative != nil {
 		return nil, errNative
@@ -286,16 +295,10 @@ func (v *adapter) Checkin(ctx context.Context, cred *core.Credential) (*core.Che
 
 func (v *adapter) SupportsCheckin() bool { return true }
 
-// SupportsCheckinFor 报告该账号是否支持「每日签到」。
-//
-// 小浣熊没有每日签到端点：每日积分由服务端自动发放，客户端只有一次性的
-// 桌面端登录奖励。把它登记成签到会让每个账号每天产生一条失败历史。
-func (v *adapter) SupportsCheckinFor(_ *core.Credential) bool { return false }
+// SupportsCheckinFor 报告账号支持每日登录。
+func (v *adapter) SupportsCheckinFor(_ *core.Credential) bool { return true }
 
-// CheckinUnsupportedReason 返回不可签到的可读原因。
-func (v *adapter) CheckinUnsupportedReason(_ *core.Credential) string {
-	return "小浣熊没有每日签到；桌面端登录奖励为一次性领取"
-}
+func (v *adapter) CheckinUnsupportedReason(_ *core.Credential) string { return "" }
 
 // ---- 登录与续期 ----
 
@@ -467,13 +470,9 @@ func (v *adapter) completeLogin(ctx context.Context, code string) (*core.Callbac
 // AutoTaskCodeLoginGrant 是一键任务里「登录奖励」那一行的任务码。
 const AutoTaskCodeLoginGrant = "(登录奖励)"
 
-// RunAllTasks 执行一键任务。
-//
-// 小浣熊没有每日签到，客户端唯一能领的是官方桌面端登录弹窗的一次性积分，
-// 且每号只能领一次。放进一键任务时按幂等处理：已领过的记 skipped，
-// 不产生失败历史。
+// RunAllTasks 领取一次性桌面端奖励；每日登录由签到排程负责。
 func (v *adapter) RunAllTasks(ctx context.Context, cred *core.Credential) []core.AutoTaskResult {
-	result, errCheckin := v.Checkin(ctx, cred)
+	result, errCheckin := v.claimLoginGrant(ctx, cred)
 	if errCheckin != nil {
 		return []core.AutoTaskResult{{
 			Code:    AutoTaskCodeLoginGrant,

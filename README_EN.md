@@ -173,6 +173,8 @@ Qwen Work accounts display a Personal or Enterprise identity tag in the account 
 
 The console provides check-in, plan, and task operations according to account capabilities, with manual execution, schedules, and execution history. Automatic check-in and tasks that follow check-in have separate switches; independent tasks use their own schedules. All schedules use the CPA process's time zone.
 
+Raccoon check-in follows the official client's daily login flow, reading daily point notifications and extending daily point validity under upstream rules. History records only the daily points reported by upstream; it does not assume 300 points when no notification is returned. The one-time desktop login reward uses a separate endpoint.
+
 ## Configuration
 
 Configure the plugin under `plugins.configs.freecredits2api` in CPA. Runtime settings saved in the console take precedence over the corresponding YAML settings.

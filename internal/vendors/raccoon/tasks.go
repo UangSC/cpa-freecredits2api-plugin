@@ -6,9 +6,9 @@ package raccoon
 //   - 续期：POST {auth_base}/refresh body {"refresh_token":…}，响应可能
 //     轮换 refresh_token（空 = 未轮换，沿用旧值）；
 //   - 积分：GET {points_base}/balance（available_points 及各来源分类）；
-//   - 签到：每日发放由服务端 00:00 自动入账；客户端侧的登录领取走
-//     POST {origin}/api/web/desktop/v1/login/points/grant（幂等，已领回
-//     granted:false）。
+//   - 每日登录：GET setting_info，读取每日积分提示并延长有效期；
+//   - 一次性桌面端奖励：POST {origin}/api/web/desktop/v1/login/points/grant
+//     （幂等，已领回 granted:false）。
 
 import (
 	"context"
@@ -34,7 +34,7 @@ var ErrCheckinNotGranted = errors.New("该账号已领取过桌面端登录奖�
 //
 // 上游幂等：已领过时返回 granted:false，这里转成 ErrCheckinNotGranted。
 // 该奖励是**一次性**的（不是每日签到）：每日积分由服务端 00:00 自动发放，
-// 没有客户端可调用的签到端点。
+// 当天仍需调用 setting_info 完成每日登录并延长积分有效期。
 func ClaimDailyGrant(ctx context.Context, origin string, cred *Credential) (granted bool, credit int64, err error) {
 	if strings.TrimSpace(origin) == "" {
 		return false, 0, fmt.Errorf("upstream origin is not configured")
@@ -239,4 +239,69 @@ func FetchUserProfile(ctx context.Context, authBase string, cred *Credential) (*
 		Nickname:       strings.TrimSpace(data.Name),
 		OfficeIdentity: strings.TrimSpace(data.OfficeIdentity),
 	}, nil
+}
+
+// DailyLogin 复现桌面端 1.2.1 的 getUserSettingInfo：个人与组织分别使用
+// office/v3 与 org/user/office/v1。每日积分由服务端零点发放，当天登录
+// 延长有效期至 7 天；弹窗只是提示，不是独立的积分领取接口。
+func DailyLogin(ctx context.Context, origin string, cred *Credential) (*core.CheckinResult, error) {
+	if strings.TrimSpace(origin) == "" {
+		return nil, fmt.Errorf("upstream origin is not configured")
+	}
+	org := strings.TrimSpace(cred.OfficeIdentityValue())
+	path := "/api/web/office/v3/setting_info"
+	if org != "" && org != "personal" {
+		path = "/api/web/org/user/office/v1/setting_info"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(origin, "/")+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build daily login request: %w", err)
+	}
+	ApplyAPIHeaders(req, cred.AccessTokenValue())
+	if org != "" && org != "personal" {
+		req.Header.Set("X-Org-Code", org)
+	}
+	resp, err := hostbridge.Client(ctx, apiHTTPTimeout).Do(req)
+	if err != nil {
+		return nil, &core.Failure{Msg: "daily login: " + err.Error(), Kind: core.FailureKindTransient}
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return nil, &core.Failure{Status: resp.StatusCode, Msg: "read daily login: " + err.Error(), Kind: core.FailureKindTransient}
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, Classify(resp.StatusCode, string(raw))
+	}
+	// 必须有明确成功码与有效的资料对象，不能把空响应当成已完成登录。
+	var envelope struct {
+		Code *int            `json:"code"`
+		Data json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return nil, fmt.Errorf("解析每日登录响应失败: %w", err)
+	}
+	data, err := decodeAPIData[*struct {
+		Popups []struct {
+			Source string `json:"source"`
+			Points int64  `json:"points"`
+		} `json:"point_grant_popups"`
+	}](resp.StatusCode, raw, "daily login")
+	if err != nil {
+		return nil, err
+	}
+	if envelope.Code == nil || data == nil {
+		return nil, fmt.Errorf("每日登录响应缺少成功码或账号资料")
+	}
+	result := &core.CheckinResult{Message: "每日登录已完成；上游未返回每日积分提示，奖励及有效期以上游为准"}
+	for _, popup := range data.Popups {
+		// 月度、新用户及一次性桌面奖励不能计作本次每日签到收益。
+		if popup.Source == "daily" && popup.Points > 0 {
+			result.Credit += popup.Points
+		}
+	}
+	if result.Credit > 0 {
+		result.Message = fmt.Sprintf("每日登录已完成，上游提示 %d 每日积分到账，登录延长积分有效期至 7 天", result.Credit)
+	}
+	return result, nil
 }
