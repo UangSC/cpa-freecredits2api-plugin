@@ -612,7 +612,7 @@
         if (value === "ok") {
           stopLoginPolling();
           currentLoginState = "";
-          status.textContent = "授权成功，账号已写入 CPA。";
+          status.textContent = data.message || "授权成功，账号已写入 CPA。";
           banner("ok", "账号添加成功，正在查询该账号额度…");
           loadQuotas(true);
           return;
@@ -810,7 +810,11 @@
       if (!res || !res.ok) { banner("err", (res && res.error) || "保存失败"); return; }
       banner("ok", res.message || "账号添加成功");
       resetAccountAddFlow();
-      loadStatus(true).then(function () { if (payload.quota_credential) return loadQuotas(true, [res.auth_id]); }).catch(function () { });
+      loadStatus(true).then(function () {
+        var account = ((lastStatus && lastStatus.accounts) || []).find(function (item) { return item.auth_id === res.auth_id; });
+        if (account && account.account_tag) banner("ok", account.account_tag + "账号已添加，正在查询积分额度…");
+        if (payload.quota_credential || (account && account.supports_quota && !account.disabled)) return loadQuotas(true, [res.auth_id]);
+      }).catch(function () { });
     }).catch(function (err) {
       if (generation !== accountAddGeneration) return;
       btn.disabled = false;

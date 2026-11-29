@@ -168,7 +168,7 @@ func (v *adapter) LoginPoll(ctx context.Context, state string) (*pluginapi.AuthL
 		return loginFailed("无法生成千问登录凭证"), nil
 	}
 	fileName := loginFileName(credential)
-	pending.completed = &pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusSuccess, Message: "浏览器授权成功，账号已自动保存",
+	pending.completed = &pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusSuccess, Message: "浏览器授权成功，" + credential.IdentityTag() + "账号已自动保存",
 		Auth: pluginapi.AuthData{Provider: core.ProviderKey, ID: strings.TrimSuffix(fileName, ".json"), FileName: fileName,
 			Label: credential.Label, StorageJSON: storage}}
 	return pending.completed, nil

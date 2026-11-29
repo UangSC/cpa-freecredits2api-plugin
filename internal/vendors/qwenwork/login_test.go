@@ -236,6 +236,9 @@ func TestLoginPollProducesVerifiedEnterpriseCredential(t *testing.T) {
 	if credential.AuthOrigin != gatewayOrigin || credential.APIOrigin != gatewayOrigin || credential.WebIdentityOrigin != webOrigin {
 		t.Fatal("device authorization origin and web identity origin must remain separate")
 	}
+	if !strings.Contains(result.Message, "企业版") || v.AccountTag(&core.Credential{Native: credential}) != "企业版" {
+		t.Fatal("登录完成提示和账号标签应标明企业身份")
+	}
 	second, err := v.LoginPoll(context.Background(), start.State)
 	if err != nil || second.Status != pluginapi.AuthLoginStatusSuccess || pollCalls != 1 {
 		t.Fatal("duplicate success poll must not consume upstream result twice")

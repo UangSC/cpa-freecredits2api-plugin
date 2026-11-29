@@ -89,6 +89,7 @@ type accountSummary struct {
 	// Alias 是用户自定义别名；空表示未设置。页面据此决定是否跳过 API key
 	// 脱敏（别名是用户起的名字，不是凭证）。
 	Alias       string               `json:"alias,omitempty"`
+	AccountTag  string               `json:"account_tag,omitempty"`
 	VendorID    string               `json:"vendor_id"`
 	VendorName  string               `json:"vendor_name"`
 	Realm       string               `json:"realm"`
@@ -204,6 +205,9 @@ func (s *Service) listAccountSummaries(ctx context.Context, callbackID string) [
 				summary.TaskModules = modReg.AccountModuleIDs(vendor, credential)
 				summary.SupportsTasks = len(summary.TaskModules) > 0
 			}
+		}
+		if provider, ok := core.As[core.AccountTagProvider](vendor); ok {
+			summary.AccountTag = provider.AccountTag(credential)
 		}
 		if provider, ok := core.As[core.QuotaCredentialProvider](vendor); ok {
 			summary.QuotaCredentialHint = provider.QuotaCredentialHint()

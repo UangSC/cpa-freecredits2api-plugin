@@ -33,7 +33,7 @@ func TestTotalsRecognizesEveryVendorKeyFamily(t *testing.T) {
 				{Key: "credit_total", Value: 4800},
 				{Key: "credit_used", Value: 5.19},
 			},
-			want: QuotaTotals{Remaining: 4794, Total: 4800, HasTotal: true},
+			want: QuotaTotals{Remaining: 4794.81, Total: 4800, HasTotal: true},
 		},
 		{
 			name: "org_quota_* 族（Qoder 组织资源包）",
@@ -160,13 +160,13 @@ func TestTokenPlanFamilyIndependentOfDefault(t *testing.T) {
 		{Key: "token_remaining", Value: 14291681135, Unit: "tokens"},
 	}}
 	if got := Totals(both); got.Remaining != 500 {
-		t.Fatalf("default family must win when it has capacity, got %d", got.Remaining)
+		t.Fatalf("default family must win when it has capacity, got %v", got.Remaining)
 	}
 	zeroPoints := &pluginapi.QuotaFetchResponse{Summary: []pluginapi.QuotaMetric{
 		{Key: "remaining", Value: 0, Unit: "点"},
 		{Key: "token_remaining", Value: 14291681135, Unit: "tokens"},
 	}}
 	if got := Totals(zeroPoints); got.Remaining != 14291681135 {
-		t.Fatalf("token_plan family must take over when default is empty, got %d", got.Remaining)
+		t.Fatalf("token_plan family must take over when default is empty, got %v", got.Remaining)
 	}
 }

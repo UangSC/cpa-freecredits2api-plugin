@@ -24,7 +24,7 @@ func TestKeepLastQuotaMarksStale(t *testing.T) {
 		t.Fatal("有上次成功读数时应保留")
 	}
 	if kept.Remain != 2000 || kept.Total != 3000 {
-		t.Fatalf("读数被改动: remain=%d total=%d", kept.Remain, kept.Total)
+		t.Fatalf("读数被改动: remain=%v total=%v", kept.Remain, kept.Total)
 	}
 	if kept.Summary != "剩余 2000/3000" {
 		t.Fatalf("摘要被改动: %q", kept.Summary)

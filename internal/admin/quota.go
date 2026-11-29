@@ -57,8 +57,9 @@ type quotaResult struct {
 	OK         bool   `json:"ok"`
 	Message    string `json:"message,omitempty"`
 	Summary    string `json:"summary,omitempty"`
-	Remain     int64  `json:"remain"`
-	Total      int64  `json:"total"`
+	// 保留千问办公等渠道的小数积分，避免不足 1 积分被截成 0。
+	Remain float64 `json:"remain"`
+	Total  float64 `json:"total"`
 	// HasTotal 报告上游是否真的报了总额。
 	//
 	// 多数渠道（AutoClaw、Raccoon、MiniMax 等）只给余额不给总额；此时 Total

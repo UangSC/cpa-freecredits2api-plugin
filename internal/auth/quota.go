@@ -44,11 +44,11 @@ func FormatValue(value float64) string {
 	return strconv.FormatFloat(value, 'f', 2, 64)
 }
 
-// QuotaTotals 是「剩余 / 总额」的折算结果。
+// QuotaTotals 是「剩余 / 总额」的折算结果，保留上游的小数积分。
 type QuotaTotals struct {
-	Remaining int64
+	Remaining float64
 	// Total 是上游报的总额；HasTotal 为 false 时它是 0，但语义是「上游没报」。
-	Total int64
+	Total float64
 	// HasTotal 报告上游是否真的报了总额。
 	//
 	// 余额型供应商（AutoClaw / Raccoon / MiniMax 等）只回一个「剩余积分」，
@@ -95,11 +95,11 @@ func Totals(response *pluginapi.QuotaFetchResponse) QuotaTotals {
 		family := &families[index]
 		switch entry.role {
 		case roleRemaining:
-			family.remaining, family.hasRemaining = int64(metric.Value), true
+			family.remaining, family.hasRemaining = metric.Value, true
 		case roleTotal:
-			family.total, family.hasTotal = int64(metric.Value), true
+			family.total, family.hasTotal = metric.Value, true
 		default:
-			family.used += int64(metric.Value)
+			family.used += metric.Value
 		}
 	}
 	if len(families) == 0 {
@@ -132,7 +132,7 @@ func Totals(response *pluginapi.QuotaFetchResponse) QuotaTotals {
 
 // quotaFamily 是同一族额度键（remaining / total / used）的汇总。
 type quotaFamily struct {
-	remaining, total, used int64
+	remaining, total, used float64
 	hasRemaining, hasTotal bool
 }
 

@@ -165,6 +165,10 @@ Set `"stream": true` in the request body for streaming. For OpenAI-compatible cl
 
 Model changes must be synchronized with CPA's model registry before clients can use them.
 
+Qwen Work credit queries automatically reuse the token from web authorization or credential import. The console queries quota after either flow completes, and existing accounts can query directly. Personal accounts show the reported remaining credits and leave null total/used values unknown. Enterprise accounts also show member total, used and remaining quota, organization balance, and frozen credits and reset time when permitted. Fractional credits retain their original values. Queries use the personal or enterprise identity bound to the credential. Switching the web identity leaves existing credentials querying their bound identity. Expired tokens use the plugin's existing refresh flow.
+
+Qwen Work accounts display a Personal or Enterprise identity tag in the account list and details. The web login success message also identifies the bound identity. Tags are derived from the credential and also appear for existing accounts.
+
 ### Check-ins and Tasks
 
 The console provides check-in, plan, and task operations according to account capabilities, with manual execution, schedules, and execution history. Automatic check-in and tasks that follow check-in have separate switches; independent tasks use their own schedules. All schedules use the CPA process's time zone.

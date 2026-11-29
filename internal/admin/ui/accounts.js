@@ -104,6 +104,7 @@
     while (td.firstChild) nameBox.appendChild(td.firstChild);
     wrap.appendChild(nameBox);
 
+    if (account.account_tag) wrap.appendChild(el("span", account.account_tag, "acct-sub-tag"));
     if (account.disabled) wrap.appendChild(el("span", "停用", "acct-sub-tag"));
     if (account.quota_credential_hint) {
       var qBtn = el("button", account.quota_credential_bound ? "重绑墨点" : "绑定墨点", "act xs" + (account.quota_credential_bound ? " subtle" : " primary"));
@@ -692,6 +693,7 @@
     if (sub) {
       sub.textContent = "";
       sub.appendChild(pill(vendor, vendorChipClass(account.vendor_id, vendor)));
+      if (account.account_tag) sub.appendChild(pill(account.account_tag));
       sub.appendChild(account.disabled ? pill("已停用", "err") : pill("已启用", "ok"));
       if (account.checkin_pending) sub.appendChild(pill("待复核", "warn"));
     }

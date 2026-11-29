@@ -116,6 +116,20 @@ test('支持导入的 API Key 渠道仍默认按 API Key 提交，切模式后�
   assert.equal(state.requests[1].body.credential_json, '{"access_token":"test"}');
 });
 
+test('千问凭证导入后自动查询已保存账号额度，无需额外授权字段', async () => {
+  const state = setup(() => ({ ok: true, auth_id: 'qwen-personal.json' }));
+  state.scope.lastStatus.accounts = [{ auth_id: 'qwen-personal.json', vendor_id: 'qwenwork', supports_quota: true, account_tag: '个人版' }];
+  state.scope.startCredentialPaste(qwen);
+  state.get('inputApiKey').value = '{"token":"personal-session"}';
+  click(state, 'btnSubmitApiKey');
+  await flush();
+  assert.equal(state.requests[0].body.vendor, 'qwenwork');
+  assert.equal(state.requests[0].body.quota_credential, undefined);
+  assert.equal(state.quotaLoads(), 1);
+  assert.match(state.banners.at(-1)[1], /个人版/);
+  assert.equal(state.get('inputApiKey').value, '');
+});
+
 test('无效 JSON 或非对象不会发请求，错误提示不回显令牌内容', () => {
   for (const value of ['{"access_token":"sensitive-value"', 'null', '[]', '"sensitive-value"']) {
     const state = setup();

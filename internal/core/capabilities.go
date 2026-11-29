@@ -67,6 +67,11 @@ type CredentialImportProvider interface {
 	CredentialImportHint() string
 }
 
+// AccountTagProvider 根据已解析的凭证提供账号身份标签，供账号列表展示。
+type AccountTagProvider interface {
+	AccountTag(*Credential) string
+}
+
 // CredentialImportPreparer 允许供应商在保存导入凭证前校验身份并归一化字段。
 type CredentialImportPreparer interface {
 	PrepareCredentialImport(ctx context.Context, raw []byte) ([]byte, error)

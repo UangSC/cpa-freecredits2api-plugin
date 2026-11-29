@@ -25,6 +25,14 @@ type Credential struct {
 	Raw                                                map[string]any
 }
 
+// IdentityTag 标记该令牌绑定的身份，与浏览器当前选中的身份分别管理。
+func (credential *Credential) IdentityTag() string {
+	if credential.OrgID != "" && credential.TeamID != "" {
+		return "企业版"
+	}
+	return "个人版"
+}
+
 func stringIn(raw map[string]any, keys ...string) string {
 	for _, key := range keys {
 		if value, ok := raw[key].(string); ok && strings.TrimSpace(value) != "" {
